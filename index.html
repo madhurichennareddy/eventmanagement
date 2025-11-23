@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Manager</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100%;
+      height: 100%;
+    }
+    
+    html {
+      height: 100%;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      color: #ffffff;
+      font-size: 48px;
+      font-weight: 800;
+      margin: 0 0 8px 0;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      padding: 16px 24px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.3);
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: rgba(255,255,255,0.9);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .create-event-section {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 32px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0 0 20px 0;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .form-input,
+    .form-textarea {
+      padding: 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .submit-button {
+      width: 100%;
+      padding: 14px;
+      background: #667eea;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .submit-button:hover {
+      background: #5568d3;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+    }
+
+    .submit-button:active {
+      transform: translateY(0);
+    }
+
+    .submit-button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 24px;
+    }
+
+    .event-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .event-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transform: translateY(-2px);
+    }
+
+    .event-header {
+      margin-bottom: 16px;
+    }
+
+    .event-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0 0 12px 0;
+    }
+
+    .event-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .meta-icon {
+      font-size: 16px;
+    }
+
+    .event-description {
+      font-size: 15px;
+      color: #4b5563;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    .event-stats {
+      display: flex;
+      gap: 16px;
+      padding: 12px 0;
+      border-top: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 16px;
+    }
+
+    .event-stat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .stat-going {
+      color: #10b981;
+    }
+
+    .stat-maybe {
+      color: #f59e0b;
+    }
+
+    .stat-no {
+      color: #ef4444;
+    }
+
+    .rsvp-section {
+      margin-top: auto;
+    }
+
+    .rsvp-toggle {
+      width: 100%;
+      padding: 12px;
+      background: #f3f4f6;
+      color: #1f2937;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .rsvp-toggle:hover {
+      background: #e5e7eb;
+    }
+
+    .rsvp-form {
+      margin-top: 12px;
+      padding: 16px;
+      background: #f9fafb;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .rsvp-form.active {
+      display: block;
+    }
+
+    .rsvp-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 12px;
+    }
+
+    .rsvp-input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+    }
+
+    .rsvp-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rsvp-button {
+      padding: 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #ffffff;
+    }
+
+    .rsvp-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .rsvp-button.going {
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    .rsvp-button.going:hover {
+      background: #d1fae5;
+    }
+
+    .rsvp-button.maybe {
+      border-color: #f59e0b;
+      color: #f59e0b;
+    }
+
+    .rsvp-button.maybe:hover {
+      background: #fef3c7;
+    }
+
+    .rsvp-button.no {
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .rsvp-button.no:hover {
+      background: #fee2e2;
+    }
+
+    .rsvp-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .attendees-list {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .attendees-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .attendee-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+      background: #ffffff;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .attendee-name {
+      color: #1f2937;
+      font-weight: 500;
+    }
+
+    .attendee-status {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .status-going {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .status-maybe {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-no {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      border: 2px dashed rgba(255,255,255,0.3);
+      grid-column: 1 / -1;
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .empty-message {
+      font-size: 18px;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .limit-warning {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      color: #92400e;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 36px;
+      }
+
+      .container {
+        padding: 24px 16px;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .events-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-bar {
+        gap: 8px;
+      }
+
+      .stat-card {
+        min-width: 100px;
+        padding: 12px 16px;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <main>
+   <div class="container">
+    <header>
+     <h1 id="app-title">Event Manager</h1>
+    </header>
+    <div class="stats-bar">
+     <div class="stat-card">
+      <div class="stat-number" id="total-events">
+       0
+      </div>
+      <div class="stat-label">
+       Events
+      </div>
+     </div>
+     <div class="stat-card">
+      <div class="stat-number" id="total-attendees">
+       0
+      </div>
+      <div class="stat-label">
+       Total RSVPs
+      </div>
+     </div>
+     <div class="stat-card">
+      <div class="stat-number" id="upcoming-events">
+       0
+      </div>
+      <div class="stat-label">
+       Upcoming
+      </div>
+     </div>
+    </div>
+    <div id="limit-warning" class="limit-warning" style="display: none;">
+     ⚠️ Maximum limit of 999 items reached. Please delete some events to add more.
+    </div>
+    <div class="create-event-section">
+     <h2 class="section-title">Create New Event</h2>
+     <form id="create-event-form">
+      <div class="form-grid">
+       <div class="form-group"><label for="event-title" class="form-label">Event Title</label> <input type="text" id="event-title" class="form-input" placeholder="Summer BBQ Party" required>
+       </div>
+       <div class="form-row">
+        <div class="form-group"><label for="event-date" class="form-label">Date</label> <input type="date" id="event-date" class="form-input" required>
+        </div>
+        <div class="form-group"><label for="event-time" class="form-label">Time</label> <input type="time" id="event-time" class="form-input" required>
+        </div>
+       </div>
+       <div class="form-group"><label for="event-location" class="form-label">Location</label> <input type="text" id="event-location" class="form-input" placeholder="Central Park, New York" required>
+       </div>
+       <div class="form-group"><label for="event-description" class="form-label">Description</label> <textarea id="event-description" class="form-textarea" placeholder="Tell people about your event..." required></textarea>
+       </div>
+      </div><button type="submit" class="submit-button" id="create-button"> <span id="create-button-text">Create Event</span> </button>
+     </form>
+    </div>
+    <div class="events-grid" id="events-grid">
+     <div class="empty-state">
+      <div class="empty-icon">
+       🎉
+      </div>
+      <div class="empty-message">
+       No events yet. Create your first event!
+      </div>
+     </div>
+    </div>
+   </div>
+  </main>
+  <script>
+    const defaultConfig = {
+      app_title: "Event Manager",
+      create_button_text: "Create Event",
+      rsvp_button_text: "RSVP",
+      background_color: "#667eea",
+      surface_color: "#ffffff",
+      text_color: "#1f2937",
+      primary_action_color: "#667eea",
+      secondary_action_color: "#10b981",
+      font_family: "Inter",
+      font_size: 16
+    };
+
+    let allRecords = [];
+    let isSubmitting = false;
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allRecords = data;
+        updateStats();
+        renderEvents();
+      }
+    };
+
+    async function initializeApp() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error("Failed to initialize data SDK");
+        }
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('event-date').min = today;
+    }
+
+    function updateStats() {
+      const events = allRecords.filter(r => r.type === 'event');
+      const rsvps = allRecords.filter(r => r.type === 'rsvp');
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const upcoming = events.filter(e => {
+        const eventDate = new Date(e.date);
+        return eventDate >= today;
+      }).length;
+
+      document.getElementById('total-events').textContent = events.length;
+      document.getElementById('total-attendees').textContent = rsvps.length;
+      document.getElementById('upcoming-events').textContent = upcoming;
+
+      const limitWarning = document.getElementById('limit-warning');
+      if (allRecords.length >= 999) {
+        limitWarning.style.display = 'block';
+      } else {
+        limitWarning.style.display = 'none';
+      }
+    }
+
+    function renderEvents() {
+      const grid = document.getElementById('events-grid');
+      const events = allRecords.filter(r => r.type === 'event')
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      if (events.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🎉</div>
+            <div class="empty-message">No events yet. Create your first event!</div>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = '';
+      events.forEach(event => {
+        const eventEl = createEventCard(event);
+        grid.appendChild(eventEl);
+      });
+    }
+
+    function createEventCard(event) {
+      const card = document.createElement('div');
+      card.className = 'event-card';
+
+      const rsvps = allRecords.filter(r => r.type === 'rsvp' && r.eventId === event.__backendId);
+      const goingCount = rsvps.filter(r => r.attendeeStatus === 'going').length;
+      const maybeCount = rsvps.filter(r => r.attendeeStatus === 'maybe').length;
+      const noCount = rsvps.filter(r => r.attendeeStatus === 'no').length;
+
+      const eventDate = new Date(event.date);
+      const formattedDate = eventDate.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+
+      card.innerHTML = `
+        <div class="event-header">
+          <h3 class="event-title">${event.title}</h3>
+          <div class="event-meta">
+            <div class="meta-item">
+              <span class="meta-icon">📅</span>
+              <span>${formattedDate}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-icon">🕐</span>
+              <span>${event.time}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-icon">📍</span>
+              <span>${event.location}</span>
+            </div>
+          </div>
+        </div>
+        <div class="event-description">${event.description}</div>
+        <div class="event-stats">
+          <div class="event-stat stat-going">
+            <span>✓</span>
+            <span>${goingCount} Going</span>
+          </div>
+          <div class="event-stat stat-maybe">
+            <span>?</span>
+            <span>${maybeCount} Maybe</span>
+          </div>
+          <div class="event-stat stat-no">
+            <span>✗</span>
+            <span>${noCount} Can't Go</span>
+          </div>
+        </div>
+        <div class="rsvp-section">
+          <button class="rsvp-toggle" onclick="toggleRSVP('${event.__backendId}')">
+            ${defaultConfig.rsvp_button_text}
+          </button>
+          <div class="rsvp-form" id="rsvp-form-${event.__backendId}">
+            <input 
+              type="text" 
+              class="rsvp-input" 
+              id="rsvp-name-${event.__backendId}"
+              placeholder="Your name"
+              required
+            >
+            <div class="rsvp-buttons">
+              <button class="rsvp-button going" onclick="submitRSVP('${event.__backendId}', 'going')">
+                ✓ Going
+              </button>
+              <button class="rsvp-button maybe" onclick="submitRSVP('${event.__backendId}', 'maybe')">
+                ? Maybe
+              </button>
+              <button class="rsvp-button no" onclick="submitRSVP('${event.__backendId}', 'no')">
+                ✗ Can't Go
+              </button>
+            </div>
+          </div>
+          ${rsvps.length > 0 ? `
+            <div class="attendees-list">
+              <div class="attendees-title">Attendees</div>
+              ${rsvps.map(rsvp => `
+                <div class="attendee-item">
+                  <span class="attendee-name">${rsvp.attendeeName}</span>
+                  <span class="attendee-status status-${rsvp.attendeeStatus}">
+                    ${rsvp.attendeeStatus === 'going' ? 'Going' : rsvp.attendeeStatus === 'maybe' ? 'Maybe' : "Can't Go"}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      return card;
+    }
+
+    window.toggleRSVP = function(eventId) {
+      const form = document.getElementById(rsvp-form-${eventId});
+      form.classList.toggle('active');
+    };
+
+    window.submitRSVP = async function(eventId, status) {
+      if (allRecords.length >= 999) {
+        showToast('Maximum limit reached');
+        return;
+      }
+
+      const nameInput = document.getElementById(rsvp-name-${eventId});
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        showToast('Please enter your name');
+        return;
+      }
+
+      const buttons = document.querySelectorAll(#rsvp-form-${eventId} .rsvp-button);
+      buttons.forEach(btn => btn.disabled = true);
+
+      const newRSVP = {
+        type: 'rsvp',
+        eventId: eventId,
+        attendeeName: name,
+        attendeeStatus: status,
+        createdAt: new Date().toISOString()
+      };
+
+      const result = await window.dataSdk.create(newRSVP);
+
+      if (result.isOk) {
+        nameInput.value = '';
+        document.getElementById(rsvp-form-${eventId}).classList.remove('active');
+        showToast('RSVP submitted successfully!');
+      } else {
+        showToast('Failed to submit RSVP');
+        buttons.forEach(btn => btn.disabled = false);
+      }
+    };
+
+    function showToast(message) {
+      const existingToast = document.querySelector('.toast-message');
+      if (existingToast) {
+        existingToast.remove();
+      }
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-message';
+      toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #1f2937;
+        color: white;
+        padding: 16px 24px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 1000;
+        font-weight: 600;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    document.getElementById('create-event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (isSubmitting) return;
+
+      if (allRecords.length >= 999) {
+        showToast('Maximum limit reached');
+        return;
+      }
+
+      const title = document.getElementById('event-title').value.trim();
+      const date = document.getElementById('event-date').value;
+      const time = document.getElementById('event-time').value;
+      const location = document.getElementById('event-location').value.trim();
+      const description = document.getElementById('event-description').value.trim();
+
+      if (!title || !date || !time || !location || !description) return;
+
+      isSubmitting = true;
+      const createButton = document.getElementById('create-button');
+      createButton.disabled = true;
+      createButton.innerHTML = '<span class="loading-spinner"></span>';
+
+      const newEvent = {
+        type: 'event',
+        title: title,
+        date: date,
+        time: time,
+        location: location,
+        description: description,
+        createdAt: new Date().toISOString()
+      };
+
+      const result = await window.dataSdk.create(newEvent);
+
+      if (result.isOk) {
+        document.getElementById('create-event-form').reset();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('event-date').min = today;
+        showToast('Event created successfully!');
+      } else {
+        showToast('Failed to create event');
+      }
+
+      isSubmitting = false;
+      createButton.disabled = false;
+      createButton.innerHTML = <span id="create-button-text">${defaultConfig.create_button_text}</span>;
+    });
+
+    async function onConfigChange(config) {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+      document.body.style.fontFamily = ${customFont}, ${baseFontStack};
+      document.body.style.background = linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, #764ba2 100%);
+
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('app-title').style.fontSize = ${baseSize * 3}px;
+      document.getElementById('app-title').style.color = config.surface_color || defaultConfig.surface_color;
+
+      const createButtonTextSpan = document.getElementById('create-button-text');
+      if (createButtonTextSpan) {
+        createButtonTextSpan.textContent = config.create_button_text || defaultConfig.create_button_text;
+      }
+
+      document.querySelectorAll('.submit-button').forEach(el => {
+        el.style.background = config.primary_action_color || defaultConfig.primary_action_color;
+        el.style.fontSize = ${baseSize}px;
+      });
+
+      document.querySelectorAll('.event-card, .create-event-section').forEach(el => {
+        el.style.background = config.surface_color || defaultConfig.surface_color;
+      });
+
+      document.querySelectorAll('.event-title, .section-title').forEach(el => {
+        el.style.color = config.text_color || defaultConfig.text_color;
+      });
+
+      document.querySelectorAll('.event-title').forEach(el => {
+        el.style.fontSize = ${baseSize * 1.375}px;
+      });
+
+      document.querySelectorAll('.section-title').forEach(el => {
+        el.style.fontSize = ${baseSize * 1.5}px;
+      });
+
+      document.querySelectorAll('.stat-going').forEach(el => {
+        el.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+      });
+
+      document.querySelectorAll('.rsvp-button.going').forEach(el => {
+        el.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+        el.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+      });
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["app_title", config.app_title || defaultConfig.app_title],
+          ["create_button_text", config.create_button_text || defaultConfig.create_button_text],
+          ["rsvp_button_text", config.rsvp_button_text || defaultConfig.rsvp_button_text]
+        ])
+      });
+    }
+
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a2f6ab2d76346ef',t:'MTc2Mzg4NzgwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
